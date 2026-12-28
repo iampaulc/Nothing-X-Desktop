@@ -1,5 +1,7 @@
+using System.Collections.Concurrent;
 using System.IO;
 using System.IO.Compression;
+using System.Net.Http;
 using System.Reflection;
 using System.Text;
 using EarPC.Bluetooth;
@@ -20,6 +22,8 @@ public sealed class VirtualAssetRouter : IDisposable
     private const string EarWebPrefix = "ear-web/";
     private const string EarWebArchiveName = "ear-web.zip";
     private const string DesktopUiPrefix = "desktop-ui/";
+    public const string DefaultRemoteAssetBaseUrl =
+        "https://raw.githubusercontent.com/radiance-project/ear-web/108c85457722f10475873f84425964cc0414bd1f/res/";
 
     private static readonly byte[] ServiceWorkerNoOpBytes = Encoding.UTF8.GetBytes(
         """
@@ -53,11 +57,28 @@ public sealed class VirtualAssetRouter : IDisposable
     private readonly HashSet<string> _indexedPaths;
     private readonly object _zipLock = new();
     private readonly ZipArchive? _archive;
+    private readonly string? _remoteCacheDirectory;
+    private readonly string _remoteBaseUrl;
+    private readonly HttpClient _httpClient;
+    private readonly ConcurrentDictionary<string, Task<byte[]?>> _inflightDownloads = new(StringComparer.OrdinalIgnoreCase);
     private bool _disposed;
 
-    public VirtualAssetRouter(Assembly? resourceAssembly = null)
+    public VirtualAssetRouter(
+        Assembly? resourceAssembly = null,
+        string? remoteCacheDirectory = null,
+        string? remoteBaseUrl = null,
+        HttpMessageHandler? httpHandler = null)
     {
         _assembly = resourceAssembly ?? typeof(VirtualAssetRouter).Assembly;
+        _remoteCacheDirectory = string.IsNullOrWhiteSpace(remoteCacheDirectory)
+            ? null
+            : Path.GetFullPath(remoteCacheDirectory);
+        _remoteBaseUrl = string.IsNullOrWhiteSpace(remoteBaseUrl)
+            ? DefaultRemoteAssetBaseUrl
+            : remoteBaseUrl.TrimEnd('/') + "/";
+        _httpClient = httpHandler is null
+            ? new HttpClient { Timeout = TimeSpan.FromSeconds(15) }
+            : new HttpClient(httpHandler, disposeHandler: false) { Timeout = TimeSpan.FromSeconds(15) };
         (_resourceMap, _archive, _archiveMap, _indexedPaths) = BuildResourceIndex(_assembly);
     }
 
@@ -73,6 +94,8 @@ public sealed class VirtualAssetRouter : IDisposable
             _disposed = true;
             _archive?.Dispose();
         }
+
+        _httpClient.Dispose();
     }
 
     public IReadOnlyCollection<string> IndexedPaths => _indexedPaths;
@@ -106,6 +129,11 @@ public sealed class VirtualAssetRouter : IDisposable
 
         string mappedPath = MapRouteToAssetPath(normalizedPath);
         byte[]? bytes = ReadAssetBytes(mappedPath);
+        if (bytes is null && IsRemoteAssetPath(mappedPath))
+        {
+            bytes = TryReadCachedAsset(mappedPath);
+        }
+
         if (bytes is null)
         {
             if (!_indexedPaths.Contains(mappedPath))
@@ -127,6 +155,145 @@ public sealed class VirtualAssetRouter : IDisposable
         string contentType = GetContentType(mappedPath);
         response = new VirtualAssetResponse(200, "OK", contentType, bytes);
         return true;
+    }
+
+    public bool IsRemoteAssetCandidate(string requestUri, out string mappedPath)
+    {
+        mappedPath = string.Empty;
+        if (!Uri.TryCreate(requestUri, UriKind.Absolute, out var uri) ||
+            !string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(uri.Host, BluetoothProtocolConstants.VirtualHost, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        string? normalizedPath = NormalizeRelativePath(uri.AbsolutePath);
+        if (normalizedPath is null)
+        {
+            return false;
+        }
+
+        string candidate = MapRouteToAssetPath(normalizedPath);
+        if (!IsRemoteAssetPath(candidate) || _indexedPaths.Contains(candidate))
+        {
+            return false;
+        }
+
+        mappedPath = candidate;
+        return true;
+    }
+
+    public async Task<VirtualAssetResponse> FetchRemoteAssetAsync(
+        string requestUri,
+        CancellationToken cancellationToken = default)
+    {
+        if (!IsRemoteAssetCandidate(requestUri, out string mappedPath))
+        {
+            return new VirtualAssetResponse(404, "Not Found", "text/plain; charset=utf-8", "Not found"u8.ToArray());
+        }
+
+        byte[]? cached = TryReadCachedAsset(mappedPath);
+        if (cached is not null)
+        {
+            return new VirtualAssetResponse(200, "OK", GetContentType(mappedPath), cached);
+        }
+
+        byte[]? downloaded = await _inflightDownloads.GetOrAdd(
+            mappedPath,
+            key => DownloadAndCacheAssetAsync(key)).ConfigureAwait(false);
+
+        _inflightDownloads.TryRemove(mappedPath, out _);
+
+        if (downloaded is null)
+        {
+            return new VirtualAssetResponse(404, "Not Found", "text/plain; charset=utf-8", Encoding.UTF8.GetBytes($"Not found: /{mappedPath}"));
+        }
+
+        return new VirtualAssetResponse(200, "OK", GetContentType(mappedPath), downloaded);
+    }
+
+    private static bool IsRemoteAssetPath(string mappedPath)
+    {
+        return mappedPath.EndsWith(".webp", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private string? GetCacheFilePath(string mappedPath)
+    {
+        if (_remoteCacheDirectory is null)
+        {
+            return null;
+        }
+
+        string fullPath = Path.GetFullPath(Path.Combine(_remoteCacheDirectory, mappedPath.Replace('/', Path.DirectorySeparatorChar)));
+        string rootWithSep = _remoteCacheDirectory.EndsWith(Path.DirectorySeparatorChar)
+            ? _remoteCacheDirectory
+            : _remoteCacheDirectory + Path.DirectorySeparatorChar;
+        return fullPath.StartsWith(rootWithSep, StringComparison.OrdinalIgnoreCase) ? fullPath : null;
+    }
+
+    private byte[]? TryReadCachedAsset(string mappedPath)
+    {
+        string? cachePath = GetCacheFilePath(mappedPath);
+        if (cachePath is null || !File.Exists(cachePath))
+        {
+            return null;
+        }
+
+        try
+        {
+            byte[] data = File.ReadAllBytes(cachePath);
+            return data.Length > 0 ? data : null;
+        }
+        catch (IOException)
+        {
+            return null;
+        }
+    }
+
+    private async Task<byte[]?> DownloadAndCacheAssetAsync(string mappedPath)
+    {
+        try
+        {
+            string url = _remoteBaseUrl + mappedPath;
+            using HttpResponseMessage resp = await _httpClient.GetAsync(url).ConfigureAwait(false);
+            if (!resp.IsSuccessStatusCode)
+            {
+                return null;
+            }
+
+            byte[] data = await resp.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
+            if (data.Length == 0)
+            {
+                return null;
+            }
+
+            string? cachePath = GetCacheFilePath(mappedPath);
+            if (cachePath is not null)
+            {
+                try
+                {
+                    string? dir = Path.GetDirectoryName(cachePath);
+                    if (!string.IsNullOrEmpty(dir))
+                    {
+                        Directory.CreateDirectory(dir);
+                    }
+
+                    string tmpPath = $"{cachePath}.{Environment.ProcessId}.{Guid.NewGuid():N}.tmp";
+                    await File.WriteAllBytesAsync(tmpPath, data).ConfigureAwait(false);
+                    File.Move(tmpPath, cachePath, overwrite: true);
+                }
+                catch (IOException)
+                {
+                    // Cache write failures are non-fatal; still serve the downloaded bytes.
+                }
+            }
+
+            return data;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or ObjectDisposedException)
+        {
+            return null;
+        }
     }
 
     public static string MapRouteToAssetPath(string normalizedPath)

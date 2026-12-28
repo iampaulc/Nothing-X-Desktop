@@ -88,7 +88,8 @@ public partial class MainWindow : Window
         _smokeTestMode = smokeTestMode;
         _mockBtTestMode = mockBtTestMode;
         _startInTray = startInTray;
-        _assetRouter = new VirtualAssetRouter();
+        _assetRouter = new VirtualAssetRouter(
+            remoteCacheDirectory: Path.Combine(_environment.DataDirectory, "asset-cache"));
 
         InitializeComponent();
 
@@ -421,7 +422,7 @@ public partial class MainWindow : Window
         core.Navigate(initialUrl);
     }
 
-    private void Core_WebResourceRequested(object? sender, CoreWebView2WebResourceRequestedEventArgs e)
+    private async void Core_WebResourceRequested(object? sender, CoreWebView2WebResourceRequestedEventArgs e)
     {
         if (WebView.CoreWebView2 is null)
         {
@@ -433,7 +434,30 @@ public partial class MainWindow : Window
             return;
         }
 
-        var headers = $"Content-Type: {asset.ContentType}\r\nCache-Control: no-cache";
+        if (asset.StatusCode == 404 && _assetRouter.IsRemoteAssetCandidate(e.Request.Uri, out _))
+        {
+            using CoreWebView2Deferral deferral = e.GetDeferral();
+            VirtualAssetResponse remote = await _assetRouter.FetchRemoteAssetAsync(e.Request.Uri);
+            if (WebView.CoreWebView2 is not null)
+            {
+                string cacheHeader = remote.StatusCode == 200
+                    ? "public, max-age=31536000, immutable"
+                    : "no-cache";
+                var remoteHeaders = $"Content-Type: {remote.ContentType}\r\nCache-Control: {cacheHeader}";
+                e.Response = WebView.CoreWebView2.Environment.CreateWebResourceResponse(
+                    new MemoryStream(remote.Body),
+                    remote.StatusCode,
+                    remote.ReasonPhrase,
+                    remoteHeaders);
+            }
+            deferral.Complete();
+            return;
+        }
+
+        string cacheControl = asset.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase)
+            ? "public, max-age=31536000, immutable"
+            : "no-cache";
+        var headers = $"Content-Type: {asset.ContentType}\r\nCache-Control: {cacheControl}";
         var stream = new MemoryStream(asset.Body);
         e.Response = WebView.CoreWebView2.Environment.CreateWebResourceResponse(
             stream,

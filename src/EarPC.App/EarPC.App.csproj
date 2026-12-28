@@ -27,7 +27,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EarWebSourceFiles Include="..\..\ear-web\res\**\*" />
+    <EarWebSourceFiles Include="..\..\ear-web\res\**\*" Exclude="..\..\ear-web\res\**\*.webp" />
     <EmbeddedResource Include="$(IntermediateOutputPath)ear-web.zip">
       <LogicalName>ear-web.zip</LogicalName>
     </EmbeddedResource>
@@ -52,8 +52,16 @@
   </Target>
 
   <Target Name="PackEarWebAssets" BeforeTargets="PrepareResources" DependsOnTargets="EnsureEarWebSource" Inputs="@(EarWebSourceFiles);$(MSBuildProjectFile)" Outputs="$(IntermediateOutputPath)ear-web.zip">
-    <MakeDir Directories="$(IntermediateOutputPath)" />
-    <ZipDirectory SourceDirectory="$(MSBuildThisFileDirectory)..\..\ear-web\res" DestinationFile="$(IntermediateOutputPath)ear-web.zip" Overwrite="true" />
+    <PropertyGroup>
+      <_EarWebStageDir>$(IntermediateOutputPath)ear-web-stage</_EarWebStageDir>
+    </PropertyGroup>
+    <RemoveDir Directories="$(_EarWebStageDir)" />
+    <MakeDir Directories="$(IntermediateOutputPath);$(_EarWebStageDir)" />
+    <ItemGroup>
+      <_EarWebFilesToPack Include="$(MSBuildThisFileDirectory)..\..\ear-web\res\**\*" Exclude="$(MSBuildThisFileDirectory)..\..\ear-web\res\**\*.webp" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_EarWebFilesToPack)" DestinationFiles="@(_EarWebFilesToPack->'$(_EarWebStageDir)\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <ZipDirectory SourceDirectory="$(_EarWebStageDir)" DestinationFile="$(IntermediateOutputPath)ear-web.zip" Overwrite="true" />
     <ItemGroup>
       <FileWrites Include="$(IntermediateOutputPath)ear-web.zip" />
     </ItemGroup>

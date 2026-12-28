@@ -100,7 +100,7 @@ public sealed class Win32RfcommTransportTests
             "/js/bluetooth_socket.js",
             "/js/device_common.js",
             "/fonts/ndot_55.otf",
-            "/assets/b171_black_duo.webp",
+            "/global.css",
             "/MainControl_two"
         ];
 

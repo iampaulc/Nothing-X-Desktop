@@ -26,14 +26,14 @@ Unofficial companion app — not affiliated with Nothing Technology Limited. Ple
 
 | Artifact | Before (`v2.4.0`) | Now | Reduction |
 | --- | ---: | ---: | ---: |
-| `ear-web/res/*.webp` (352 files) | 90.36 MiB | 5.91 MiB | **-93.5%** |
-| `NothingEarPC-Portable-win-x64.exe` (self-contained) | 172.6 MiB | 84.6 MiB | **-51.0%** |
-| `NothingEarPC-Portable-Slim-win-x64.exe` (framework-dependent) | — | **9.36 MiB** | **-94.6%** |
+| `ear-web.zip` (embedded UI assets) | 93.54 MiB (raw) | **1.33 MiB** | **-98.6%** |
+| `NothingEarPC-Portable-win-x64.exe` (self-contained) | 172.6 MiB | ~79 MiB | **~-54%** |
+| `NothingEarPC-Portable-Slim-win-x64.exe` (framework-dependent) | — | **3.44 MiB** | **-98.0%** |
 
 ### What changed
 1. **Replaced `Microsoft.Windows.SDK.NET.dll` (~22 MiB)** with direct Win32 Bluetooth P/Invoke (`bthprops.cpl` + `ws2_32.dll`) in `src/EarPC.Bluetooth/Win32RfcommTransport.cs`.
-2. **Optimized `ear-web` WebP assets** via `scripts/optimize-ear-web.py` (capped at `512px` max, Lanczos, alpha preserved, WebP quality `82`).
-3. **Bundled `ear-web/res/` into a single compressed `ear-web.zip` (7.26 MiB)** served thread-safely by `VirtualAssetRouter`.
+2. **On-demand cached WebP images** — excluded all 352 `.webp` device images from the binary (`ear-web.zip` drops from 7.26 MiB → **1.33 MiB**). Images are fetched asynchronously on first use from the pinned `radiance-project/ear-web` commit via `VirtualAssetRouter` and cached atomically in `DataDirectory\asset-cache`.
+3. **Optimized `ear-web` WebP assets** via `scripts/optimize-ear-web.py` (for Linux/macOS packages that still bundle them: `90.36 MiB → 5.91 MiB`, `-93.5%`).
 4. **Added `NothingEarPC-Portable-Slim-win-x64.exe`** (`--no-self-contained`, single-file, requires .NET 10 Desktop Runtime) alongside the self-contained build.
 
 ## Build & Test (Windows)

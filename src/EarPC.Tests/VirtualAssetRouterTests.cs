@@ -1,3 +1,5 @@
+using System.IO;
+using System.Net.Http;
 using System.Text;
 using System.Text.Json;
 using EarPC.App.Services;
@@ -103,7 +105,6 @@ public sealed class VirtualAssetRouterTests
     [InlineData("/serial-polyfill.js", "application/javascript; charset=utf-8")]
     [InlineData("/global.css", "text/css; charset=utf-8")]
     [InlineData("/tailwind.css", "text/css; charset=utf-8")]
-    [InlineData("/assets/b171_black_duo.webp", "image/webp")]
     [InlineData("/fonts/ndot_55.otf", "font/otf")]
     [InlineData("/icons/256x256.png", "image/png")]
     [InlineData("/icons/16x16.png", "image/png")]
@@ -147,5 +148,62 @@ public sealed class VirtualAssetRouterTests
 
         Assert.True(handled);
         Assert.Equal(404, res.StatusCode);
+    }
+
+    [Fact]
+    public async Task RemoteWebpAsset_IsFetchedCachedAndServedFromDisk()
+    {
+        string cacheDir = Path.Combine(Path.GetTempPath(), $"earpc-asset-cache-{Guid.NewGuid():N}");
+        byte[] fakeWebp = "RIFF\x10\x00\x00\x00WEBPfake"u8.ToArray();
+        int requests = 0;
+
+        using var handler = new StubHttpHandler(_ =>
+        {
+            requests++;
+            return new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+            {
+                Content = new ByteArrayContent(fakeWebp)
+            };
+        });
+
+        try
+        {
+            using var router = new VirtualAssetRouter(
+                remoteCacheDirectory: cacheDir,
+                httpHandler: handler);
+
+            string uri = $"{BluetoothProtocolConstants.VirtualOrigin}/assets/b171_black_duo.webp";
+            Assert.True(router.TryResolve(uri, out VirtualAssetResponse initial));
+            Assert.Equal(404, initial.StatusCode);
+            Assert.True(router.IsRemoteAssetCandidate(uri, out string mapped));
+            Assert.Equal("assets/b171_black_duo.webp", mapped);
+            Assert.False(router.IsRemoteAssetCandidate($"{BluetoothProtocolConstants.VirtualOrigin}/js/missing.js", out _));
+
+            VirtualAssetResponse fetched = await router.FetchRemoteAssetAsync(uri);
+            Assert.Equal(200, fetched.StatusCode);
+            Assert.Equal("image/webp", fetched.ContentType);
+            Assert.Equal(fakeWebp, fetched.Body);
+            Assert.Equal(1, requests);
+
+            // Second lookup hits disk cache synchronously without HTTP call
+            Assert.True(router.TryResolve(uri, out VirtualAssetResponse cached));
+            Assert.Equal(200, cached.StatusCode);
+            Assert.Equal("image/webp", cached.ContentType);
+            Assert.Equal(fakeWebp, cached.Body);
+            Assert.Equal(1, requests);
+        }
+        finally
+        {
+            if (Directory.Exists(cacheDir))
+            {
+                Directory.Delete(cacheDir, recursive: true);
+            }
+        }
+    }
+
+    private sealed class StubHttpHandler(Func<HttpRequestMessage, HttpResponseMessage> responder) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+            => Task.FromResult(responder(request));
     }
 }
