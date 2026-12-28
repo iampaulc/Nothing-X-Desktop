@@ -59,7 +59,6 @@ try {
         -c Release `
         -r win-x64 `
         --no-self-contained `
-        -p:PortableBuild=true `
         -p:PublishSingleFile=true `
         -p:IncludeNativeLibrariesForSelfExtract=true `
         -p:DebugType=none `

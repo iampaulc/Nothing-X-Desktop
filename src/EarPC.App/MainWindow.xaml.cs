@@ -436,21 +436,31 @@ public partial class MainWindow : Window
 
         if (asset.StatusCode == 404 && _assetRouter.IsRemoteAssetCandidate(e.Request.Uri, out _))
         {
-            using CoreWebView2Deferral deferral = e.GetDeferral();
-            VirtualAssetResponse remote = await _assetRouter.FetchRemoteAssetAsync(e.Request.Uri);
-            if (WebView.CoreWebView2 is not null)
+            CoreWebView2Deferral deferral = e.GetDeferral();
+            try
             {
-                string cacheHeader = remote.StatusCode == 200
-                    ? "public, max-age=31536000, immutable"
-                    : "no-cache";
-                var remoteHeaders = $"Content-Type: {remote.ContentType}\r\nCache-Control: {cacheHeader}";
-                e.Response = WebView.CoreWebView2.Environment.CreateWebResourceResponse(
-                    new MemoryStream(remote.Body),
-                    remote.StatusCode,
-                    remote.ReasonPhrase,
-                    remoteHeaders);
+                VirtualAssetResponse remote = await _assetRouter.FetchRemoteAssetAsync(e.Request.Uri);
+                if (WebView.CoreWebView2 is not null)
+                {
+                    string cacheHeader = remote.StatusCode == 200
+                        ? "public, max-age=31536000, immutable"
+                        : "no-cache";
+                    var remoteHeaders = $"Content-Type: {remote.ContentType}\r\nCache-Control: {cacheHeader}";
+                    e.Response = WebView.CoreWebView2.Environment.CreateWebResourceResponse(
+                        new MemoryStream(remote.Body),
+                        remote.StatusCode,
+                        remote.ReasonPhrase,
+                        remoteHeaders);
+                }
             }
-            deferral.Complete();
+            catch
+            {
+                // Ignore transient remote asset errors so the host UI never crashes.
+            }
+            finally
+            {
+                deferral.Complete();
+            }
             return;
         }
 
