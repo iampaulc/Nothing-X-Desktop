@@ -18,9 +18,9 @@ public sealed record UpdateCheckResult(
 /// </summary>
 public static class UpdateChecker
 {
-    public const string LatestReleaseApiUrl = "https://api.github.com/repos/trelowney/Nothing-Ear-PC/releases/latest";
-    public const string RepositoryUrl = "https://github.com/trelowney/Nothing-Ear-PC";
-    public const string ReleasesPageUrl = "https://github.com/trelowney/Nothing-Ear-PC/releases/latest";
+    public const string LatestReleaseApiUrl = "https://api.github.com/repos/iampaulc/Nothing-X-Desktop/releases/latest";
+    public const string RepositoryUrl = "https://github.com/iampaulc/Nothing-X-Desktop";
+    public const string ReleasesPageUrl = "https://github.com/iampaulc/Nothing-X-Desktop/releases/latest";
 
     private static readonly HttpClient DefaultClient = CreateClient();
 
@@ -32,7 +32,7 @@ public static class UpdateChecker
         return client;
     }
 
-    private const string DownloadUrlPrefix = "https://github.com/trelowney/Nothing-Ear-PC/releases/download/";
+    private const string DownloadUrlPrefix = "https://github.com/iampaulc/Nothing-X-Desktop/releases/download/";
 
     /// <summary>Finds a file of a release together with the checksum GitHub calculated for it.</summary>
     private static (string? Url, string? Sha256) FindAsset(JsonElement release, string assetName)

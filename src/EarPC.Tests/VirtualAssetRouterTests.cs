@@ -57,7 +57,7 @@ public sealed class VirtualAssetRouterTests
         Assert.Contains("earDesktopAutoConnect", html, StringComparison.Ordinal);
         Assert.Contains("findModelByDeviceName", html, StringComparison.Ordinal);
         Assert.Contains("findRememberedDeviceModel", html, StringComparison.Ordinal);
-        Assert.Contains("https://github.com/trelowney/Nothing-Ear-PC/issues", html, StringComparison.Ordinal);
+        Assert.Contains("https://github.com/iampaulc/Nothing-X-Desktop/issues", html, StringComparison.Ordinal);
         Assert.Contains("https://buymeacoffee.com/mr1124", html, StringComparison.Ordinal);
         Assert.DoesNotContain("ear-web", html, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("discord.gg", html, StringComparison.OrdinalIgnoreCase);
@@ -78,7 +78,7 @@ public sealed class VirtualAssetRouterTests
         string html = Encoding.UTF8.GetString(res.Body);
         Assert.Contains("/desktop-theme.css", html, StringComparison.Ordinal);
         Assert.Contains("/desktop-shell.js", html, StringComparison.Ordinal);
-        Assert.Contains("<title>Nothing Ear (PC)</title>", html, StringComparison.Ordinal);
+        Assert.Contains("<title>Nothing X Desktop</title>", html, StringComparison.Ordinal);
     }
 
     [Fact]

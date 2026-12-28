@@ -4,7 +4,7 @@
         xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
         xmlns:services="clr-namespace:EarPC.App.Services"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
-        Title="Nothing Ear (PC)"
+        Title="Nothing X Desktop"
         Width="1060"
         Height="780"
         MinWidth="820"
@@ -93,7 +93,7 @@
                                  Margin="0,0,8,0"
                                  VerticalAlignment="Center" />
 
-                        <TextBlock Text="NOTHING EAR (PC)"
+                        <TextBlock Text="NOTHING X DESKTOP"
                                    FontFamily="Consolas"
                                    FontWeight="Bold"
                                    FontSize="12.5"
@@ -102,8 +102,8 @@
 
                         <Button x:Name="EditionBadgeButton"
                                 Click="EditionBadgeButton_Click"
-                                ToolTip="Open the trelowney edition on GitHub"
-                                AutomationProperties.Name="Open the trelowney edition on GitHub"
+                                ToolTip="Open Nothing X Desktop on GitHub"
+                                AutomationProperties.Name="Open Nothing X Desktop on GitHub"
                                 Style="{StaticResource PillButtonStyle}"
                                 shell:WindowChrome.IsHitTestVisibleInChrome="True"
                                 Margin="12,0,0,0"
@@ -111,7 +111,7 @@
                             <TextBlock FontSize="10"
                                        FontWeight="SemiBold"
                                        Foreground="{DynamicResource ThemeTextPrimaryBrush}"
-                                       VerticalAlignment="Center"><Run Text="trelowney edition" /><Run Text=" &#x2197;" Foreground="#D71921" /></TextBlock>
+                                       VerticalAlignment="Center"><Run Text="iampaulc edition" /><Run Text=" &#x2197;" Foreground="#D71921" /></TextBlock>
                         </Button>
 
                         <Button x:Name="VersionBadgeButton"

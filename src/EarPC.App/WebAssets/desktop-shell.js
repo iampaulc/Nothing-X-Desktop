@@ -1133,7 +1133,7 @@
     }
 
     function applyBrandingFooter() {
-        document.title = "Nothing Ear (PC)";
+        document.title = "Nothing X Desktop";
         // Multiple elements share id="settings_subtitle" in upstream ear-web (including Quick Settings / case battery).
         // Target the bottom disclaimer element specifically so the credit line sits in the footer.
         const candidates = Array.from(document.querySelectorAll('[id="settings_subtitle"]'));
@@ -1143,7 +1143,7 @@
             const credit = document.createElement("div");
             credit.id = "mr1124_credit_line";
             const ver = window.__earAppVersion ? ` · v${window.__earAppVersion}` : "";
-            credit.innerHTML = `<strong>trelowney edition</strong> · <span>based on the app by MR-1124</span>${ver}`;
+            credit.innerHTML = `<strong>Nothing X Desktop</strong> · <span>based on Nothing-Ear-PC by MR-1124 &amp; trelowney</span>${ver}`;
             sub.appendChild(credit);
         }
     }

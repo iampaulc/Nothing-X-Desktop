@@ -66,9 +66,9 @@ public sealed class AppUpdaterTests : IDisposable
     }
 
     [Theory]
-    [InlineData("https://github.com/trelowney/Nothing-Ear-PC/releases/download/v9.0.0/a.exe", true)]
+    [InlineData("https://github.com/iampaulc/Nothing-X-Desktop/releases/download/v9.0.0/a.exe", true)]
     [InlineData("https://example.com/a.exe", false)]
-    [InlineData("http://github.com/trelowney/Nothing-Ear-PC/releases/download/v9.0.0/a.exe", false)]
+    [InlineData("http://github.com/iampaulc/Nothing-X-Desktop/releases/download/v9.0.0/a.exe", false)]
     public async Task ReleaseAssetIsAcceptedOnlyFromThisRepository(string url, bool accepted)
     {
         string json = $$"""
@@ -86,7 +86,7 @@ public sealed class AppUpdaterTests : IDisposable
     [Fact]
     public async Task InstalledCopyUsesTheInstaller()
     {
-        string url = "https://github.com/trelowney/Nothing-Ear-PC/releases/download/v2.2.0/" + AppUpdater.InstallerAsset;
+        string url = "https://github.com/iampaulc/Nothing-X-Desktop/releases/download/v2.2.0/" + AppUpdater.InstallerAsset;
         string json = $$"""{"tag_name":"v2.2.0","assets":[{"name":"{{AppUpdater.InstallerAsset}}","browser_download_url":"{{url}}","digest":"sha256:{{PayloadHash}}"}]}""";
         using var api = Client(Encoding.UTF8.GetBytes(json));
         var result = await UpdateChecker.CheckForUpdateAsync("2.1.0", api, portable: false);

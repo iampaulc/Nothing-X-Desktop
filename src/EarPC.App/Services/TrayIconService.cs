@@ -53,7 +53,7 @@ internal sealed class TrayIconService : IDisposable
         _notifyIcon = new NotifyIcon
         {
             Icon = initialIsLight ? _lightIcon : _darkIcon,
-            Text = "Nothing Ear (PC)",
+            Text = "Nothing X Desktop",
             ContextMenuStrip = _menu,
             Visible = true
         };
@@ -81,7 +81,7 @@ internal sealed class TrayIconService : IDisposable
         string clean = string.IsNullOrWhiteSpace(statusText) ? LocalizationService.Get("tray_disconnected", UiText.LanguageSetting) : statusText.Trim();
         _statusItem.Text = clean;
 
-        string tooltip = $"Nothing Ear (PC) · {clean}";
+        string tooltip = $"Nothing X Desktop · {clean}";
         _notifyIcon.Text = tooltip.Length > 63 ? tooltip[..63] : tooltip;
     }
 

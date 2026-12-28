@@ -336,7 +336,7 @@ public partial class TrayFlyoutWindow : Window
         _isSyncingUi = true;
         try
         {
-            HeaderDeviceName.Text = string.IsNullOrWhiteSpace(s.DeviceName) ? "Nothing Ear (PC)" : s.DeviceName;
+            HeaderDeviceName.Text = string.IsNullOrWhiteSpace(s.DeviceName) ? "Nothing X Desktop" : s.DeviceName;
             HeaderStatusText.Text = HeaderStatus(s);
             HeaderStatusText.Foreground = s.IsConnected ? _statusConnectedFg : _textMuted;
 

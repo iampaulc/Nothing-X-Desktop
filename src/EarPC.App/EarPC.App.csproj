@@ -10,7 +10,7 @@
     <RootNamespace>EarPC.App</RootNamespace>
     <AssemblyName>NothingEarPC</AssemblyName>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
-    <Description>Native Windows desktop companion for Nothing &amp; CMF audio devices, developed by MR-1124</Description>
+    <Description>Lightweight desktop companion for Nothing &amp; CMF audio devices (Nothing X Desktop, based on Nothing-Ear-PC by MR-1124 &amp; trelowney)</Description>
     <AllowedReferenceRelatedFileExtensions>.pdb</AllowedReferenceRelatedFileExtensions>
   </PropertyGroup>
 

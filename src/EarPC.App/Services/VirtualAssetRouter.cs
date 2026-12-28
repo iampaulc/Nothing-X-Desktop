@@ -189,7 +189,7 @@ public sealed class VirtualAssetRouter : IDisposable
         const string injection =
             "\n    <link href=\"/desktop-theme.css\" rel=\"stylesheet\" />\n    <script src=\"/desktop-shell.js\"></script>\n";
 
-        html = html.Replace("<title>ear (web)</title>", "<title>Nothing Ear (PC)</title>", StringComparison.OrdinalIgnoreCase);
+        html = html.Replace("<title>ear (web)</title>", "<title>Nothing X Desktop</title>", StringComparison.OrdinalIgnoreCase);
 
         int headCloseIndex = html.IndexOf("</head>", StringComparison.OrdinalIgnoreCase);
         if (headCloseIndex >= 0)
