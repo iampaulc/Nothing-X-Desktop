@@ -159,27 +159,23 @@ jobs:
             exit 1
           fi
 
-      - name: Build Portable tarballs, .deb, .rpm & .AppImage packages (x64 & arm64)
+      - name: Build Linux x86_64 AppImage
         env:
           APPIMAGE_EXTRACT_AND_RUN: '1'
         run: |
           chmod +x scripts/build-linux-release.sh packaging/linux/appimage/AppRun packaging/linux/deb/postinst packaging/linux/deb/prerm packaging/linux/deb/postrm
-          SKIP_TESTS=1 bash scripts/build-linux-release.sh all
+          SKIP_TESTS=1 bash scripts/build-linux-release.sh x64
+          cp dist/linux/NothingEarPC-x86_64.AppImage dist/linux/NothingXDesktop-linux-x86_64.AppImage
 
-      - name: Verify generated checksums
-        run: |
-          cd dist/linux
-          sha256sum -c SHA256SUMS.txt
-
-      - name: Upload dist/linux release artifacts
+      - name: Upload Linux AppImage artifact
         uses: actions/upload-artifact@v7
         with:
           name: nothing-ear-pc-linux-packages
-          path: dist/linux/
+          path: dist/linux/NothingXDesktop-linux-x86_64.AppImage
 
       - name: Say on what this was compiled
         shell: bash
-        run: bash scripts/print-build-system.sh "Linux x64 and arm64"
+        run: bash scripts/print-build-system.sh "Linux x64"
 
   publish-release:
     concurrency: release-draft-${{ github.ref_name }}
@@ -196,18 +192,16 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: gh run download "$GITHUB_RUN_ID" --name nothing-ear-pc-linux-packages --dir dist/linux
 
-      - name: Stage verified packages in the release draft
+      - name: Stage Linux AppImage in the release draft
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         working-directory: dist/linux
         run: |
           set -euo pipefail
-          sha256sum -c SHA256SUMS.txt
-          mv SHA256SUMS.txt SHA256SUMS-linux.txt
           tag="$GITHUB_REF_NAME"
           if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" --verify-tag --draft --title "Nothing Ear (PC) $tag" --generate-notes
+            gh release create "$tag" --verify-tag --draft --title "Nothing X Desktop $tag" --generate-notes
           fi
           test "$(gh release view "$tag" --json isDraft --jq .isDraft)" = true
-          gh release upload "$tag" ./* --clobber
+          gh release upload "$tag" NothingXDesktop-linux-x86_64.AppImage --clobber

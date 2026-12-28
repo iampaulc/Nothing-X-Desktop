@@ -11,7 +11,7 @@ namespace EarPC.Bluetooth;
 /// </summary>
 public sealed class AppUpdater
 {
-    public const string PortableAsset = "NothingEarPC-Portable-win-x64.exe";
+    public const string PortableAsset = "NothingXDesktop-win-x64.exe";
     public const string InstallerAsset = "NothingEarPC-Setup-win-x64.msi";
     public const string ApplyArg = "--apply-update";
     // The installer closes every NothingEarPC.exe, so the helper needs another name.
