@@ -164,7 +164,7 @@ jobs:
           APPIMAGE_EXTRACT_AND_RUN: '1'
         run: |
           chmod +x scripts/build-linux-release.sh packaging/linux/appimage/AppRun packaging/linux/deb/postinst packaging/linux/deb/prerm packaging/linux/deb/postrm
-          SKIP_TESTS=1 bash scripts/build-linux-release.sh x64
+          SKIP_TESTS=1 bash scripts/build-linux-release.sh linux-x64
           cp dist/linux/NothingEarPC-x86_64.AppImage dist/linux/NothingXDesktop-linux-x86_64.AppImage
 
       - name: Upload Linux AppImage artifact
